@@ -75,7 +75,7 @@ class GameServiceTest {
     }
 
     @Test
-    void heroASlidesOutOnRightEdgeAndWins() throws InvalidMoveException {
+    void heroASlidesOutOnRightEdgeOnlyWhenFullyOffBoard() throws InvalidMoveException {
         BoardState state = BoardState.builder()
                 .withDimensions(4, 6)
                 .withExitA(new Position(1, 5))
@@ -88,11 +88,14 @@ class GameServiceTest {
 
         assertFalse(gameService.isHumanWinner(state));
 
-        BoardState touchingExit = gameService.applyMove(state, 'A', Direction.RIGHT, 1);
-        assertFalse(gameService.isHumanWinner(touchingExit));
+        BoardState partialExit = gameService.applyMove(state, 'A', Direction.RIGHT, 2);
+        assertFalse(gameService.isHumanWinner(partialExit));
 
-        BoardState slidOffBoard = gameService.applyMove(state, 'A', Direction.RIGHT, 2);
-        assertTrue(gameService.isHumanWinner(slidOffBoard));
+        BoardState fullyExited = gameService.applyMove(state, 'A', Direction.RIGHT, 3);
+        assertTrue(gameService.isHumanWinner(fullyExited));
+
+        assertThrows(InvalidMoveException.class,
+                () -> gameService.applyMove(state, 'A', Direction.RIGHT, 4));
     }
 
     @Test
@@ -109,8 +112,14 @@ class GameServiceTest {
 
         assertFalse(gameService.isAiWinner(state));
 
-        BoardState slidOffBoard = gameService.applyMove(state, 'B', Direction.LEFT, 2);
+        BoardState partialExit = gameService.applyMove(state, 'B', Direction.LEFT, 2);
+        assertFalse(gameService.isAiWinner(partialExit));
+
+        BoardState slidOffBoard = gameService.applyMove(state, 'B', Direction.LEFT, 3);
         assertTrue(gameService.isAiWinner(slidOffBoard));
+
+        assertThrows(InvalidMoveException.class,
+                () -> gameService.applyMove(state, 'B', Direction.LEFT, 4));
     }
 
     @Test
@@ -158,7 +167,7 @@ class GameServiceTest {
                 ))
                 .build();
 
-        BoardState afterDown = gameService.applyMove(downExitState, 'A', Direction.DOWN, 1);
+        BoardState afterDown = gameService.applyMove(downExitState, 'A', Direction.DOWN, 2);
         assertTrue(gameService.isHumanWinner(afterDown));
 
         BoardState upExitState = BoardState.builder()
@@ -171,7 +180,7 @@ class GameServiceTest {
                 ))
                 .build();
 
-        BoardState afterUp = gameService.applyMove(upExitState, 'B', Direction.UP, 1);
+        BoardState afterUp = gameService.applyMove(upExitState, 'B', Direction.UP, 2);
         assertTrue(gameService.isAiWinner(afterUp));
     }
 }

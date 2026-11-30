@@ -101,7 +101,8 @@ public class GameService {
         }
 
         Vehicle vehicle = findVehicleById(state, vehicleId)
-                .orElseThrow(() -> new InvalidMoveException("Nem található jármű ezzel az azonosítóval: " + vehicleId));
+                .orElseThrow(() -> new InvalidMoveException(
+                        "Nem található jármű ezzel az azonosítóval: " + vehicleId));
 
         validateOrientation(vehicle, direction);
 
@@ -110,6 +111,8 @@ public class GameService {
                 .flatMap(v -> v.getOccupiedPositions().stream())
                 .collect(Collectors.toSet());
 
+        Vehicle movedVehicle = vehicle.withMovedPosition(direction, steps);
+
         for (int step = 1; step <= steps; step++) {
             Vehicle intermediate = vehicle.withMovedPosition(direction, step);
             for (Position pos : intermediate.getOccupiedPositions()) {
@@ -117,13 +120,13 @@ public class GameService {
                     throw new InvalidMoveException("Az út nem szabad! Egy másik jármű útban van a(z) "
                             + pos + " mezőn.");
                 }
-                if (!isWithinBounds(state, pos) && !canExitThroughOwnExit(state, vehicle, direction, pos)) {
-                    throw new InvalidMoveException("A jármű nem léphet le a játéktábláról ezen a ponton: " + pos);
+                if (!isWithinBounds(state, pos)
+                        && !canExitThroughOwnExit(state, vehicle, movedVehicle, direction, pos)) {
+                    throw new InvalidMoveException(
+                            "A jármű nem léphet le a játéktábláról ezen a ponton: " + pos);
                 }
             }
         }
-
-        Vehicle movedVehicle = vehicle.withMovedPosition(direction, steps);
 
         List<Vehicle> updatedVehicles = state.getVehicles().stream()
                 .map(v -> v.getId() == vehicle.getId() ? movedVehicle : v)
@@ -137,8 +140,12 @@ public class GameService {
                 .build();
     }
 
-    private boolean canExitThroughOwnExit(BoardState state, Vehicle vehicle, Direction direction, Position offBoardPos) {
-        char upperId = Character.toUpperCase(vehicle.getId());
+    private boolean canExitThroughOwnExit(BoardState state,
+                                          Vehicle originalVehicle,
+                                          Vehicle movedVehicle,
+                                          Direction direction,
+                                          Position offBoardPos) {
+        char upperId = Character.toUpperCase(originalVehicle.getId());
         Position ownExit;
         if (upperId == HUMAN_HERO_ID) {
             ownExit = state.getExitA();
@@ -152,30 +159,43 @@ public class GameService {
             return false;
         }
 
+        Position movedHead = movedVehicle.getHeadPosition();
+        int length = originalVehicle.getLength();
+
         return switch (direction) {
             case RIGHT -> ownExit.getCol() == state.getCols() - 1
                     && offBoardPos.getRow() == ownExit.getRow()
-                    && offBoardPos.getCol() >= state.getCols();
+                    && offBoardPos.getCol() >= state.getCols()
+                    && movedHead.getRow() == ownExit.getRow()
+                    && movedHead.getCol() <= state.getCols();
             case LEFT -> ownExit.getCol() == 0
                     && offBoardPos.getRow() == ownExit.getRow()
-                    && offBoardPos.getCol() < 0;
+                    && offBoardPos.getCol() < 0
+                    && movedHead.getRow() == ownExit.getRow()
+                    && (movedHead.getCol() + length - 1) >= -1;
             case DOWN -> ownExit.getRow() == state.getRows() - 1
                     && offBoardPos.getCol() == ownExit.getCol()
-                    && offBoardPos.getRow() >= state.getRows();
+                    && offBoardPos.getRow() >= state.getRows()
+                    && movedHead.getCol() == ownExit.getCol()
+                    && movedHead.getRow() <= state.getRows();
             case UP -> ownExit.getRow() == 0
                     && offBoardPos.getCol() == ownExit.getCol()
-                    && offBoardPos.getRow() < 0;
+                    && offBoardPos.getRow() < 0
+                    && movedHead.getCol() == ownExit.getCol()
+                    && (movedHead.getRow() + length - 1) >= -1;
         };
     }
 
     private void validateOrientation(Vehicle vehicle, Direction direction) throws InvalidMoveException {
         if (vehicle.getOrientation() == Orientation.HORIZONTAL
                 && (direction == Direction.UP || direction == Direction.DOWN)) {
-            throw new InvalidMoveException("Horizontális jármű csak balra (LEFT) vagy jobbra (RIGHT) mozoghat!");
+            throw new InvalidMoveException(
+                    "Horizontális jármű csak balra (LEFT) vagy jobbra (RIGHT) mozoghat!");
         }
         if (vehicle.getOrientation() == Orientation.VERTICAL
                 && (direction == Direction.LEFT || direction == Direction.RIGHT)) {
-            throw new InvalidMoveException("Vertikális jármű csak felfelé (UP) vagy lefelé (DOWN) mozoghat!");
+            throw new InvalidMoveException(
+                    "Vertikális jármű csak felfelé (UP) vagy lefelé (DOWN) mozoghat!");
         }
     }
 
@@ -214,22 +234,22 @@ public class GameService {
     }
 
     /**
-     * Ellenőrzi, hogy az 'A' céljármű kicsúszott-e a tábláról a saját 'exitA' kijáratán keresztül.
-     * A győzelem mindig a céljárműhöz és a saját kijáratához kötődik.
+     * Ellenőrzi, hogy az 'A' céljármű teljes egészében kicsúszott-e a tábláról
+     * a saját 'exitA' kijáratán keresztül.
      *
      * @param state az aktuális táblaállapot
-     * @return {@code true}, ha a humán játékos céljárműve kijutott a saját kijáratán
+     * @return {@code true}, ha a humán játékos céljárműve teljesen kijutott
      */
     public boolean isHumanWinner(BoardState state) {
         return hasExitedThroughOwnExit(state, HUMAN_HERO_ID, state.getExitA());
     }
 
     /**
-     * Ellenőrzi, hogy a 'B' céljármű kicsúszott-e a tábláról a saját 'exitB' kijáratán keresztül.
-     * A győzelem mindig a céljárműhöz és a saját kijáratához kötődik.
+     * Ellenőrzi, hogy a 'B' céljármű teljes egészében kicsúszott-e a tábláról
+     * a saját 'exitB' kijáratán keresztül.
      *
      * @param state az aktuális táblaállapot
-     * @return {@code true}, ha a gépi ellenfél céljárműve kijutott a saját kijáratán
+     * @return {@code true}, ha a gépi ellenfél céljárműve teljesen kijutott
      */
     public boolean isAiWinner(BoardState state) {
         return hasExitedThroughOwnExit(state, AI_HERO_ID, state.getExitB());
@@ -240,27 +260,28 @@ public class GameService {
             return false;
         }
         return findVehicleById(state, heroId)
-                .map(v -> v.getOccupiedPositions().stream().anyMatch(pos -> !isWithinBounds(state, pos))
+                .map(v -> !v.getOccupiedPositions().isEmpty()
+                        && v.getOccupiedPositions().stream()
+                        .noneMatch(pos -> isWithinBounds(state, pos))
                         && isAlignedWithExit(state, v, ownExit))
                 .orElse(false);
     }
 
     private boolean isAlignedWithExit(BoardState state, Vehicle vehicle, Position exit) {
+        Position head = vehicle.getHeadPosition();
+        int length = vehicle.getLength();
+
         if (exit.getCol() == state.getCols() - 1 && vehicle.getOrientation() == Orientation.HORIZONTAL) {
-            return vehicle.getHeadPosition().getRow() == exit.getRow()
-                    && vehicle.getOccupiedPositions().stream().anyMatch(p -> p.getCol() >= state.getCols());
+            return head.getRow() == exit.getRow() && head.getCol() == state.getCols();
         }
         if (exit.getCol() == 0 && vehicle.getOrientation() == Orientation.HORIZONTAL) {
-            return vehicle.getHeadPosition().getRow() == exit.getRow()
-                    && vehicle.getOccupiedPositions().stream().anyMatch(p -> p.getCol() < 0);
+            return head.getRow() == exit.getRow() && (head.getCol() + length - 1) == -1;
         }
         if (exit.getRow() == state.getRows() - 1 && vehicle.getOrientation() == Orientation.VERTICAL) {
-            return vehicle.getHeadPosition().getCol() == exit.getCol()
-                    && vehicle.getOccupiedPositions().stream().anyMatch(p -> p.getRow() >= state.getRows());
+            return head.getCol() == exit.getCol() && head.getRow() == state.getRows();
         }
         if (exit.getRow() == 0 && vehicle.getOrientation() == Orientation.VERTICAL) {
-            return vehicle.getHeadPosition().getCol() == exit.getCol()
-                    && vehicle.getOccupiedPositions().stream().anyMatch(p -> p.getRow() < 0);
+            return head.getCol() == exit.getCol() && (head.getRow() + length - 1) == -1;
         }
         return false;
     }

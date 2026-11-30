@@ -245,7 +245,7 @@ public class GameService {
                 try {
                     validStates.add(simulateMove(state, vehicleId, dir, step));
                 } catch (InvalidMoveException e) {
-                    break;
+                    LOGGER.debug("Helytelen lépés");
                 }
             }
         }

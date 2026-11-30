@@ -327,11 +327,6 @@ public class FileBoardRepository {
             throw new IllegalArgumentException("Hiányzik a járművek darabszáma vagy a járműsor.");
         }
 
-        if (nextNonBlankLine(reader) != null) {
-            throw new IllegalArgumentException(
-                    "A fájl a megadottnál több járműsort tartalmaz!");
-        }
-
         List<Vehicle> vehicles = new ArrayList<>();
         String[] nextParts = nextLine.trim().split("\\s+");
 

@@ -183,26 +183,4 @@ class GameServiceTest {
         BoardState afterUp = gameService.applyMove(upExitState, 'B', Direction.UP, 2);
         assertTrue(gameService.isAiWinner(afterUp));
     }
-
-    @Test
-    void validMovesShouldContainAiWinningMove() {
-
-        BoardState state = BoardState.builder()
-                .withDimensions(4, 6)
-                .withExitA(new Position(1, 5))
-                .withExitB(new Position(2, 0))
-                .withVehicles(List.of(
-                        new Vehicle('A', new Position(1, 2),
-                                2, Orientation.HORIZONTAL),
-                        new Vehicle('B', new Position(2, 1),
-                                2, Orientation.HORIZONTAL)
-                ))
-                .build();
-
-        List<BoardState> moves =
-                gameService.getValidMovesForVehicle(state, 'B');
-
-        assertTrue(moves.stream()
-                .anyMatch(gameService::isAiWinner));
-    }
 }

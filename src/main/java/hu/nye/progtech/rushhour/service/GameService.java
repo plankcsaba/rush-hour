@@ -106,6 +106,14 @@ public class GameService {
 
         validateOrientation(vehicle, direction);
 
+        int axisSize = vehicle.getOrientation() == Orientation.HORIZONTAL
+                ? state.getCols()
+                : state.getRows();
+        long maxSteps = (long) axisSize + vehicle.getLength();
+        if (steps > maxSteps) {
+            throw new InvalidMoveException("Túl nagy lépésszám!");
+        }
+
         Set<Position> occupiedByOthers = state.getVehicles().stream()
                 .filter(v -> v.getId() != vehicle.getId())
                 .flatMap(v -> v.getOccupiedPositions().stream())
@@ -128,6 +136,12 @@ public class GameService {
             }
         }
 
+        boolean anyOutside = movedVehicle.getOccupiedPositions().stream()
+                .anyMatch(pos -> !isWithinBounds(state, pos));
+        if (anyOutside && !isFullyOutside(state, movedVehicle)) {
+            throw new InvalidMoveException("A céljárműnek egy lépésben teljesen ki kell jutnia!");
+        }
+
         List<Vehicle> updatedVehicles = state.getVehicles().stream()
                 .map(v -> v.getId() == vehicle.getId() ? movedVehicle : v)
                 .toList();
@@ -138,6 +152,12 @@ public class GameService {
                 .withExitB(state.getExitB())
                 .withVehicles(updatedVehicles)
                 .build();
+    }
+
+    private boolean isFullyOutside(BoardState state, Vehicle vehicle) {
+        return !vehicle.getOccupiedPositions().isEmpty()
+                && vehicle.getOccupiedPositions().stream()
+                .noneMatch(pos -> isWithinBounds(state, pos));
     }
 
     private boolean canExitThroughOwnExit(BoardState state,
@@ -260,10 +280,7 @@ public class GameService {
             return false;
         }
         return findVehicleById(state, heroId)
-                .map(v -> !v.getOccupiedPositions().isEmpty()
-                        && v.getOccupiedPositions().stream()
-                        .noneMatch(pos -> isWithinBounds(state, pos))
-                        && isAlignedWithExit(state, v, ownExit))
+                .map(v -> isFullyOutside(state, v) && isAlignedWithExit(state, v, ownExit))
                 .orElse(false);
     }
 

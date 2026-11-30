@@ -88,8 +88,8 @@ class GameServiceTest {
 
         assertFalse(gameService.isHumanWinner(state));
 
-        BoardState partialExit = gameService.applyMove(state, 'A', Direction.RIGHT, 2);
-        assertFalse(gameService.isHumanWinner(partialExit));
+        assertThrows(InvalidMoveException.class,
+                () -> gameService.applyMove(state, 'A', Direction.RIGHT, 2));
 
         BoardState fullyExited = gameService.applyMove(state, 'A', Direction.RIGHT, 3);
         assertTrue(gameService.isHumanWinner(fullyExited));
@@ -112,8 +112,8 @@ class GameServiceTest {
 
         assertFalse(gameService.isAiWinner(state));
 
-        BoardState partialExit = gameService.applyMove(state, 'B', Direction.LEFT, 2);
-        assertFalse(gameService.isAiWinner(partialExit));
+        assertThrows(InvalidMoveException.class,
+                () -> gameService.applyMove(state, 'B', Direction.LEFT, 2));
 
         BoardState slidOffBoard = gameService.applyMove(state, 'B', Direction.LEFT, 3);
         assertTrue(gameService.isAiWinner(slidOffBoard));

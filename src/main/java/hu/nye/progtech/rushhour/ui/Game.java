@@ -270,7 +270,8 @@ public class Game {
         }
 
         System.out.println("\nJelenlegi játéktér (Cél A: " + boardState.getExitA()
-                + " [Jobb szél], Cél B: " + boardState.getExitB() + " [Bal szél]):");
+                + " [" + describeExitEdge(boardState, boardState.getExitA()) + "], Cél B: "
+                + boardState.getExitB() + " [" + describeExitEdge(boardState, boardState.getExitB()) + "]):");
 
         System.out.print("     ");
         for (int c = 0; c < boardState.getCols(); c++) {
@@ -291,6 +292,22 @@ public class Game {
             }
             System.out.println(rightMarker);
         }
+    }
+
+    private String describeExitEdge(BoardState state, Position exit) {
+        if (exit.getCol() == state.getCols() - 1) {
+            return "Jobb szél";
+        }
+        if (exit.getCol() == 0) {
+            return "Bal szél";
+        }
+        if (exit.getRow() == state.getRows() - 1) {
+            return "Alsó szél";
+        }
+        if (exit.getRow() == 0) {
+            return "Felső szél";
+        }
+        return "Szél";
     }
 
     private void printHelp() {

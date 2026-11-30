@@ -18,6 +18,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.slf4j.Logger;
@@ -149,7 +150,7 @@ public class FileBoardRepository {
      */
     public BoardState loadFromXml(Path path) throws Exception {
         String xml = Files.readString(path, StandardCharsets.UTF_8);
-        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        DocumentBuilderFactory factory = createSecureDocumentBuilderFactory();
         DocumentBuilder builder = factory.newDocumentBuilder();
         Document doc = builder.parse(new InputSource(new StringReader(xml)));
 
@@ -177,8 +178,8 @@ public class FileBoardRepository {
         for (int i = 0; i < vehicleNodes.getLength(); i++) {
             Element vEl = (Element) vehicleNodes.item(i);
             String idStr = vEl.getAttribute("id");
-            if (idStr.isEmpty()) {
-                throw new IllegalArgumentException("Hiányzó jármű azonosító az XML fájlban.");
+            if (idStr.length() != 1) {
+                throw new IllegalArgumentException("A járműazonosító pontosan egy karakter lehet!");
             }
             char id = idStr.charAt(0);
             int row = Integer.parseInt(vEl.getAttribute("row"));
@@ -199,9 +200,23 @@ public class FileBoardRepository {
         return state;
     }
 
+    private DocumentBuilderFactory createSecureDocumentBuilderFactory() throws Exception {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+        factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+        factory.setXIncludeAware(false);
+        factory.setExpandEntityReferences(false);
+        return factory;
+    }
+
     /**
      * Ellenőrzi, hogy a {@link BoardState} minden kényszert kielégít-e:
-     * pozitív méretek, határon belüli és nem átfedő járművek, valamint a tábla szélén lévő kijáratok.
+     * pozitív méretek, határon belüli és nem átfedő járművek, kijáratok a tábla szélén,
+     * valamint mindkét céljármű ('A' és 'B') megléte és kijárathoz való igazodása.
      *
      * @param state a vizsgálandó pályaállapot
      * @throws IllegalArgumentException ha bármelyik feltétel sérül
@@ -224,11 +239,18 @@ public class FileBoardRepository {
 
         Set<Position> occupiedPositions = new HashSet<>();
         Set<Character> seenIds = new HashSet<>();
+        Vehicle heroA = null;
+        Vehicle heroB = null;
 
         for (Vehicle vehicle : state.getVehicles()) {
             char upperId = Character.toUpperCase(vehicle.getId());
             if (!seenIds.add(upperId)) {
                 throw new IllegalArgumentException("Duplikált jármű azonosító a pályán: " + vehicle.getId());
+            }
+            if (upperId == 'A') {
+                heroA = vehicle;
+            } else if (upperId == 'B') {
+                heroB = vehicle;
             }
             if (vehicle.getLength() <= 0) {
                 throw new IllegalArgumentException("A jármű hosszának pozitívnak kell lennie: " + vehicle.getId());
@@ -243,6 +265,44 @@ public class FileBoardRepository {
                 if (!occupiedPositions.add(pos)) {
                     throw new IllegalArgumentException("Ütköző / átfedő járművek a(z) " + pos + " mezőn.");
                 }
+            }
+        }
+
+        if (heroA == null || heroB == null) {
+            throw new IllegalArgumentException("A pályának tartalmaznia kell mindkét céljárművet!");
+        }
+
+        validateHeroAlignment(heroA, state.getExitA(), rows, cols, "A", "exitA");
+        validateHeroAlignment(heroB, state.getExitB(), rows, cols, "B", "exitB");
+    }
+
+    private void validateHeroAlignment(Vehicle hero,
+                                       Position exit,
+                                       int rows,
+                                       int cols,
+                                       String heroLabel,
+                                       String exitLabel) {
+        if (exit.getCol() == cols - 1 || exit.getCol() == 0) {
+            if (hero.getOrientation() != Orientation.HORIZONTAL) {
+                throw new IllegalArgumentException("A(z) " + heroLabel
+                        + " céljárműnek HORIZONTAL orientációjúnak kell lennie a(z) "
+                        + exitLabel + " kijárathoz.");
+            }
+            if (hero.getHeadPosition().getRow() != exit.getRow()) {
+                throw new IllegalArgumentException("A(z) " + heroLabel
+                        + " céljárműnek ugyanabban a sorban kell lennie, mint a(z) "
+                        + exitLabel + " kijárat.");
+            }
+        } else if (exit.getRow() == rows - 1 || exit.getRow() == 0) {
+            if (hero.getOrientation() != Orientation.VERTICAL) {
+                throw new IllegalArgumentException("A(z) " + heroLabel
+                        + " céljárműnek VERTICAL orientációjúnak kell lennie a(z) "
+                        + exitLabel + " kijárathoz.");
+            }
+            if (hero.getHeadPosition().getCol() != exit.getCol()) {
+                throw new IllegalArgumentException("A(z) " + heroLabel
+                        + " céljárműnek ugyanabban az oszlopban kell lennie, mint a(z) "
+                        + exitLabel + " kijárat.");
             }
         }
     }
@@ -278,7 +338,8 @@ public class FileBoardRepository {
             for (int i = 0; i < vehicleCount; i++) {
                 String line = nextNonBlankLine(reader);
                 if (line == null) {
-                    throw new IllegalArgumentException("Kevesebb járműsor található a várt " + vehicleCount + " darabnál.");
+                    throw new IllegalArgumentException(
+                            "Kevesebb járműsor található a várt " + vehicleCount + " darabnál.");
                 }
                 vehicles.add(parseVehicleLine(line));
             }

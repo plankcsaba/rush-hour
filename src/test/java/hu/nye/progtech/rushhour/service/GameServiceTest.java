@@ -185,8 +185,7 @@ class GameServiceTest {
     }
 
     @Test
-    void validMovesShouldContainAiWinningMove()
-            throws InvalidMoveException {
+    void validMovesShouldContainAiWinningMove() {
 
         BoardState state = BoardState.builder()
                 .withDimensions(4, 6)

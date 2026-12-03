@@ -1,9 +1,6 @@
-Kódrészlet
 /target/
 /data/
 !.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**
-!**/src/test/**
 
 ### IntelliJ IDEA ###
 .idea/

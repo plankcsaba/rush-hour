@@ -48,6 +48,9 @@ public final class Position {
 
     @Override
     public String toString() {
+        if (row < 0 || col < 0 || col >= 26) {
+            return "(" + row + ", " + col + ")";
+        }
         char colChar = (char) ('a' + col);
         return colChar + String.valueOf(row + 1);
     }

@@ -347,6 +347,11 @@ public class FileBoardRepository {
                 }
                 vehicles.add(parseVehicleLine(line));
             }
+                String extraLine = nextNonBlankLine(reader);
+                if (extraLine != null) {
+                    throw new IllegalArgumentException(
+                            "Több járműsor található a megadott " + vehicleCount + " darabszámnál: " + extraLine);
+                }
         } else {
             vehicles.add(parseVehicleLine(nextLine));
             String line;

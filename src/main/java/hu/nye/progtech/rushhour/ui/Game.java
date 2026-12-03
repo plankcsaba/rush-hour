@@ -124,8 +124,10 @@ public class Game {
                 System.out.println("Pálya sikeresen betöltve a(z) " + DEFAULT_INPUT_FILE + " fájlból.");
                 return;
             } catch (Exception e) {
-                LOGGER.warn("Nem sikerült betölteni a(z) {} fájlt, classpath/alapértelmezett pálya következik.",
+                LOGGER.warn("Nem sikerült betölteni a(z) {} fájlt, tartalék pályára váltás.",
                         DEFAULT_INPUT_FILE, e);
+                System.out.println("Figyelmeztetés: a(z) " + DEFAULT_INPUT_FILE
+                        + " érvénytelen vagy hibás, tartalék pályára váltok.");
             }
         }
 
@@ -136,6 +138,7 @@ public class Game {
             return;
         }
 
+        System.out.println("Figyelmeztetés: Érvénytelen vagy hibás a külső fájl, a beégetett default pálya betöltése.");
         boardState = gameService.createDefaultBoard();
     }
 
@@ -273,7 +276,7 @@ public class Game {
                 + " [" + describeExitEdge(boardState, boardState.getExitA()) + "], Cél B: "
                 + boardState.getExitB() + " [" + describeExitEdge(boardState, boardState.getExitB()) + "]):");
 
-        System.out.print("     ");
+        System.out.print("       ");
         for (int c = 0; c < boardState.getCols(); c++) {
             System.out.print((char) ('a' + c) + " ");
         }

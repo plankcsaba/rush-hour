@@ -82,4 +82,10 @@ class FileBoardRepositoryTest {
 
         assertThrows(IllegalArgumentException.class, () -> repository.validateBoardState(missingHeroB));
     }
+
+    @Test
+    void singleCellVehicleShouldBeRejected() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new Vehicle('A', new Position(2, 1), 1, Orientation.HORIZONTAL));
+    }
 }

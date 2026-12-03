@@ -36,6 +36,7 @@ public class FileBoardRepository {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FileBoardRepository.class);
     private static final String CLASSPATH_BOARD_RESOURCE = "/board.txt";
+    private static final int MIN_VEHICLE_LENGTH = 2;
 
     /**
      * Betölti a classpath-on található alapértelmezett {@code /board.txt} pályát, ha létezik.
@@ -215,8 +216,9 @@ public class FileBoardRepository {
 
     /**
      * Ellenőrzi, hogy a {@link BoardState} minden kényszert kielégít-e:
-     * pozitív méretek, határon belüli és nem átfedő járművek, kijáratok a tábla szélén,
-     * valamint mindkét céljármű ('A' és 'B') megléte és kijárathoz való igazodása.
+     * pozitív méretek, legalább 2 egység hosszú, határon belüli és nem átfedő járművek,
+     * kijáratok a tábla szélén, valamint mindkét céljármű ('A' és 'B') megléte és
+     * kijárathoz való igazodása.
      *
      * @param state a vizsgálandó pályaállapot
      * @throws IllegalArgumentException ha bármelyik feltétel sérül
@@ -252,8 +254,10 @@ public class FileBoardRepository {
             } else if (upperId == 'B') {
                 heroB = vehicle;
             }
-            if (vehicle.getLength() <= 0) {
-                throw new IllegalArgumentException("A jármű hosszának pozitívnak kell lennie: " + vehicle.getId());
+            if (vehicle.getLength() < MIN_VEHICLE_LENGTH) {
+                throw new IllegalArgumentException(
+                        "A jármű hosszának legalább 2 egységnek kell lennie (1x1-es jármű nem engedélyezett): "
+                                + vehicle.getId());
             }
 
             List<Position> cells = vehicle.getOccupiedPositions();

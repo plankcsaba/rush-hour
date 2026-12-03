@@ -24,8 +24,10 @@ public class AiPlayerService {
     }
 
     /**
-     * Véletlenszerűen kiválaszt egy járművet, amelynek van érvényes lépése,
-     * majd véletlenszerűen végrehajtja az egyik lehetséges lépését.
+     * Véletlenszerűen kiválaszt egy mozgatható járművet és annak egy érvényes lépését.
+     *
+     * @param currentState az aktuális pályaállapot
+     * @return a lépés utáni új {@link BoardState}, vagy az eredeti állapot, ha nincs érvényes lépés
      */
     public BoardState makeRandomMove(BoardState currentState) {
         List<Vehicle> shuffledVehicles = new ArrayList<>(currentState.getVehicles());

@@ -16,6 +16,11 @@ public class Main {
 
     private static final String H2_JDBC_URL = "jdbc:h2:./data/rushhour_db;AUTO_SERVER=TRUE";
 
+    /**
+     * A program indítási pontja.
+     *
+     * @param args parancssori argumentumok
+     */
     public static void main(String[] args) {
         GameService gameService = new GameService();
         AiPlayerService aiPlayerService = new AiPlayerService(gameService, new Random());

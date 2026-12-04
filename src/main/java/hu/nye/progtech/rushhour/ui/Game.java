@@ -156,7 +156,7 @@ public class Game {
             boardState = gameService.applyMove(boardState, vehicleId, dir, steps);
             System.out.println("Sikeres lépés!");
 
-            if (gameService.isHumanWinner(boardState)) {
+            if (gameService.isHumanWinner(boardState) || gameService.isAiWinner(boardState)) {
                 return;
             }
 
